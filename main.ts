@@ -2,12 +2,14 @@
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 
 // The grader mounts the case's input read-only at /input (the only file there is
-// <id>.in) and a fresh writable directory at /output, also named by MAKEFUN_OUTPUT_DIR
-// on the process driver. We read the one input file and write <id>.out beside it.
+// <id>.in) and a fresh writable directory at /output. The process driver names those
+// host directories with MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR; the container drivers
+// leave them unset (they mount /input and /output literally). We honor the env vars
+// first, then fall back to the literal container paths.
 function inputPath(): string {
   const explicit = process.argv[2] ?? process.env.MAKEFUN_INPUT;
   if (explicit) return explicit;
-  const dir = "/input";
+  const dir = process.env.MAKEFUN_INPUT_DIR ?? "/input";
   const files = readdirSync(dir).filter((f) => f.endsWith(".in"));
   if (files.length > 0) return `${dir}/${files[0]}`;
   const any = readdirSync(dir);
